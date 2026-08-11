@@ -15,7 +15,7 @@ categories.workspace = true
 [dependencies]
 base16ct = { version = "1", features = ["alloc"] }
 axum = { version = "0.8.8", features = ["json", "multipart", "tokio"] }
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 imagegen-bridge-artifacts = { path = "../artifacts", version = "0.3.0" }
 imagegen-bridge-config = { path = "../config", version = "0.3.0" }
