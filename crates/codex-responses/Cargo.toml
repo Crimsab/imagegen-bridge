@@ -14,7 +14,7 @@ categories.workspace = true
 
 [dependencies]
 async-trait = "0.1"
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 dirs = "6"
 futures-util = "0.3"
