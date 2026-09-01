@@ -14,7 +14,7 @@ categories.workspace = true
 
 [dependencies]
 async-trait = "0.1"
-base64 = "0.22"
+base64 = "0.23"
 futures-util = { version = "0.3", features = ["sink"] }
 imagegen-bridge-artifacts = { path = "../artifacts", version = "0.3.0" }
 imagegen-bridge-core = { path = "../core", version = "0.3.0" }
