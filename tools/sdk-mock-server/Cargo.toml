@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 axum = "0.8"
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 imagegen-bridge-core = { path = "../../crates/core" }
 imagegen-bridge-server = { path = "../../crates/server" }
