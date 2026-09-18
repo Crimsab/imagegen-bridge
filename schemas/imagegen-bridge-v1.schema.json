@@ -2329,6 +2329,16 @@
           "description": "Wire value `high`.",
           "type": "string",
           "const": "high"
+        },
+        {
+          "description": "Wire value `xhigh`.",
+          "type": "string",
+          "const": "xhigh"
+        },
+        {
+          "description": "Wire value `max`.",
+          "type": "string",
+          "const": "max"
         }
       ]
     },

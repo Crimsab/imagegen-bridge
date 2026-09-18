@@ -41,6 +41,8 @@ string_enum! {
         Low => "low",
         Medium => "medium",
         High => "high",
+        Xhigh => "xhigh",
+        Max => "max",
     }
 }
 

@@ -32,7 +32,9 @@ use crate::{
 const DEFAULT_ENDPOINT: &str = "https://chatgpt.com/backend-api/codex/responses";
 const DEFAULT_RESPONSES_MODEL: &str = "gpt-5.5";
 const DEFAULT_IMAGE_MODEL: &str = "gpt-image-2";
-const SUPPORTED_IMAGE_MODELS: [&str; 4] = [
+const SUPPORTED_IMAGE_MODELS: [&str; 6] = [
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2.5-flare",
     "gpt-image-2",
     "gpt-image-1.5",
     "gpt-image-1",
@@ -565,11 +567,6 @@ impl CodexResponsesProvider {
         if parameters.partial_images > 0 {
             tool["partial_images"] = json!(parameters.partial_images);
         }
-        if image_model != "gpt-image-2"
-            && let Some(input_fidelity) = parameters.input_fidelity
-        {
-            tool["input_fidelity"] = json!(input_fidelity.to_string());
-        }
         json!({
             "model": self.config.responses_model,
             "instructions": INSTRUCTIONS,
@@ -727,10 +724,7 @@ fn capabilities(
         .iter()
         .map(|&(width, height)| ImageSize::exact(width, height))
         .collect::<Result<BTreeSet<_>, _>>()?;
-    let mut backgrounds = BTreeSet::from([Background::Auto, Background::Opaque]);
-    if model != "gpt-image-2" {
-        backgrounds.insert(Background::Transparent);
-    }
+    let backgrounds = BTreeSet::from([Background::Auto, Background::Opaque]);
     Ok(ProviderCapabilities {
         provider: "codex-responses".to_owned(),
         implementation_version: env!("CARGO_PKG_VERSION").to_owned(),
@@ -765,23 +759,22 @@ fn capabilities(
         },
         aspect_ratio: SupportLevel::Emulated,
         resolution: SupportLevel::Emulated,
-        qualities: BTreeSet::from([Quality::Auto, Quality::Low, Quality::Medium, Quality::High]),
+        qualities: BTreeSet::from([
+            Quality::Auto,
+            Quality::Low,
+            Quality::Medium,
+            Quality::High,
+            Quality::Xhigh,
+            Quality::Max,
+        ]),
         output_formats: BTreeSet::from([OutputFormat::Png, OutputFormat::Jpeg, OutputFormat::Webp]),
         backgrounds,
-        transparent_background: if model == "gpt-image-2" {
-            SupportLevel::Emulated
-        } else {
-            SupportLevel::Native
-        },
+        transparent_background: SupportLevel::Emulated,
         moderation: BTreeSet::from([Moderation::Auto, Moderation::Low]),
         negative_prompt: SupportLevel::Emulated,
         revised_prompt: SupportLevel::Native,
         user_attribution: SupportLevel::Unsupported,
-        input_fidelities: if model == "gpt-image-2" {
-            BTreeSet::from([InputFidelity::High])
-        } else {
-            BTreeSet::from([InputFidelity::Low, InputFidelity::High])
-        },
+        input_fidelities: BTreeSet::from([InputFidelity::High]),
         actions: BTreeSet::from([ImageAction::Auto, ImageAction::Generate, ImageAction::Edit]),
         reference_images: references.clone(),
         edit_images: references,
@@ -1157,12 +1150,25 @@ mod tests {
         assert_eq!(image_two.sizes.allowed.len(), 7);
 
         let image_one = provider.capability_document(Some("gpt-image-1")).unwrap();
-        assert!(image_one.backgrounds.contains(&Background::Transparent));
+        assert!(!image_one.backgrounds.contains(&Background::Transparent));
         assert_eq!(image_one.sizes.allowed.len(), 3);
+
+        let sunburst = provider
+            .capability_document(Some("gpt-image-2.5-sunburst"))
+            .unwrap();
+        assert!(!sunburst.backgrounds.contains(&Background::Transparent));
+        assert_eq!(sunburst.sizes.allowed.len(), 7);
+        assert!(sunburst.qualities.contains(&Quality::Xhigh));
+        assert!(sunburst.qualities.contains(&Quality::Max));
+
+        let flare = provider
+            .capability_document(Some("gpt-image-2.5-flare"))
+            .unwrap();
+        assert_eq!(flare.sizes.allowed.len(), 7);
     }
 
     #[test]
-    fn forwards_action_and_only_model_supported_fidelity_controls() {
+    fn forwards_action_and_never_sends_unsupported_fidelity() {
         let provider = provider();
         let mut request = ImageRequest::generate("test");
         request.parameters.action = ImageAction::Edit;
@@ -1173,7 +1179,7 @@ mod tests {
             &[json!({"type":"input_text","text":"test"})],
         );
         assert_eq!(older["tools"][0]["action"], "edit");
-        assert_eq!(older["tools"][0]["input_fidelity"], "high");
+        assert!(older["tools"][0].get("input_fidelity").is_none());
 
         let image_two = provider.request_body(
             &request,
@@ -1181,6 +1187,15 @@ mod tests {
             &[json!({"type":"input_text","text":"test"})],
         );
         assert!(image_two["tools"][0].get("input_fidelity").is_none());
+
+        let sunburst = provider.request_body(
+            &request,
+            "gpt-image-2.5-sunburst",
+            &[json!({"type":"input_text","text":"test"})],
+        );
+        assert_eq!(sunburst["tools"][0]["model"], "gpt-image-2.5-sunburst");
+        assert!(sunburst["tools"][0].get("input_fidelity").is_none());
+
         let capabilities = provider.capability_document(Some("gpt-image-2")).unwrap();
         assert_eq!(
             capabilities.input_fidelities,

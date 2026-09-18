@@ -289,6 +289,11 @@ fn classified_upstream_error(raw_code: &str) -> BridgeError {
     } else if lower.contains("unavailable")
         || lower.contains("overloaded")
         || lower.contains("server_error")
+        || lower.contains("reset")
+        || lower.contains("timeout")
+        || lower.contains("timed_out")
+        || lower.contains("disconnect")
+        || lower.contains("interrupted")
     {
         (ErrorCode::Upstream, true)
     } else {
@@ -573,6 +578,9 @@ mod tests {
             ),
             ("rate_limit_exceeded", ErrorCode::RateLimited, true),
             ("service_unavailable", ErrorCode::Upstream, true),
+            ("upstream_reset", ErrorCode::Upstream, true),
+            ("stream_timeout", ErrorCode::Upstream, true),
+            ("client_disconnected", ErrorCode::Upstream, true),
             ("response_schema_changed", ErrorCode::Protocol, false),
         ];
         for (code, expected, retryable) in cases {
