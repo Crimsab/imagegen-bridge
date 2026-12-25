@@ -5,6 +5,11 @@ ARG RUNTIME_IMAGE=docker.io/library/debian:bookworm-slim@sha256:60eac75973965111
 
 FROM ${RUST_IMAGE} AS build
 WORKDIR /source
+# Overridable so CI can check container behaviour without the full release optimisation.
+ARG RELEASE_LTO=thin
+ARG RELEASE_CODEGEN_UNITS=1
+ENV CARGO_PROFILE_RELEASE_LTO=${RELEASE_LTO} \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${RELEASE_CODEGEN_UNITS}
 COPY Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml ./
 COPY crates ./crates
 COPY tools ./tools

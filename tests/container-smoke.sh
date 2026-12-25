@@ -35,7 +35,10 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if [ "${IMAGEGEN_BRIDGE_SKIP_BUILD:-0}" != "1" ]; then
-  docker build --tag "$IMAGE" "$ROOT"
+  docker build \
+    --build-arg "RELEASE_LTO=${IMAGEGEN_BRIDGE_SMOKE_LTO:-thin}" \
+    --build-arg "RELEASE_CODEGEN_UNITS=${IMAGEGEN_BRIDGE_SMOKE_CODEGEN_UNITS:-1}" \
+    --tag "$IMAGE" "$ROOT"
 fi
 
 cat >"$TEMP/fake-codex" <<'SCRIPT'

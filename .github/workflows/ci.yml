@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Keep file and line numbers in backtraces without generating full debug info.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -63,20 +67,52 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all --check
 
-      - name: Check generated schema
-        run: cargo run --locked -p imagegen-bridge-schema-gen -- --check
-
       - name: Check workspace
         run: cargo check --locked --workspace --all-targets
 
       - name: Run Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
+      - name: Build documentation
+        run: cargo doc --locked --workspace --no-deps
+
+  rust-tests:
+    name: Rust tests
+    if: ${{ github.event.repository.visibility == 'public' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master, resolved 2026-07-14
+        with:
+          toolchain: 1.94.0
+
       - name: Run tests
         run: cargo test --locked --workspace --all-targets
 
-      - name: Build documentation
-        run: cargo doc --locked --workspace --no-deps
+      - name: Check generated schema
+        run: cargo run --locked -p imagegen-bridge-schema-gen -- --check
+
+  rust-packages:
+    name: Rust packages
+    if: ${{ github.event.repository.visibility == 'public' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@fa04a1451ff1842e2626ccb99004d0195b455a88 # master, resolved 2026-07-14
+        with:
+          toolchain: 1.94.0
 
       - name: Validate publishable crates
         run: >-
@@ -203,4 +239,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
 
       - name: Build and smoke-test non-root image
+        env:
+          IMAGEGEN_BRIDGE_SMOKE_LTO: "off"
+          IMAGEGEN_BRIDGE_SMOKE_CODEGEN_UNITS: "16"
         run: ./tests/container-smoke.sh
